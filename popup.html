@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Console & Network Inspector</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="tabs">
+      <button type="button" class="tab active" data-tab="console">Console</button>
+      <button type="button" class="tab" data-tab="network">Network</button>
+    </header>
+    <main class="panels">
+      <section id="panel-console" class="panel active">
+        <div id="console-list" class="list"></div>
+      </section>
+      <section id="panel-network" class="panel">
+        <div id="network-list" class="list"></div>
+      </section>
+    </main>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
