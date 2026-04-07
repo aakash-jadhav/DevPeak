@@ -1,4 +1,4 @@
-# Console & Network Inspector
+# Network Inspector
 
 A **Chrome extension (Manifest V3)** that shows **console output** and **network activity** from the current tab in a popup—useful when you do not want to keep DevTools open.
 
@@ -67,6 +67,7 @@ No build step is required; the extension uses plain HTML, CSS, and JavaScript.
 
 ```
 manifest.json      # MV3 manifest
+icons/icon.png     # Toolbar & extension icons
 popup.html / .css / .js   # Popup UI
 background.js      # Per-tab buffers, redaction, messaging
 content.js         # Injects page hook and forwards messages
