@@ -10,17 +10,39 @@
   <div class="app">
     <header class="tabs">
       <button type="button" class="tab active" data-tab="console">Console</button>
-      <button type="button" class="tab" data-tab="network">Network</button>
+      <button type="button" class="tab" data-tab="network">Networks</button>
     </header>
+    <p id="tab-warning" class="tab-warning" hidden>This page cannot be inspected (restricted URL). Open a regular website tab.</p>
     <main class="panels">
       <section id="panel-console" class="panel active">
+        <div class="panel-toolbar">
+          <input type="search" id="console-search" class="toolbar-input" placeholder="Search messages…" autocomplete="off">
+          <select id="console-level" class="toolbar-select" title="Log level">
+            <option value="all">All levels</option>
+            <option value="log">log</option>
+            <option value="info">info</option>
+            <option value="warn">warn</option>
+            <option value="error">error</option>
+          </select>
+          <button type="button" id="clear-console" class="toolbar-btn">Clear</button>
+        </div>
         <div id="console-list" class="list"></div>
       </section>
       <section id="panel-network" class="panel">
+        <div class="panel-toolbar">
+          <input type="search" id="network-search" class="toolbar-input" placeholder="Search URL / method…" autocomplete="off">
+          <button type="button" id="clear-network" class="toolbar-btn">Clear</button>
+          <span class="toolbar-hint" title="Authorization, Cookie, and similar headers are redacted in storage">Headers redacted</span>
+        </div>
         <div id="network-list" class="list"></div>
       </section>
     </main>
+    <footer class="app-footer">
+      <button type="button" id="export-json" class="toolbar-btn primary">Export JSON</button>
+      <button type="button" id="clear-all" class="toolbar-btn">Clear all</button>
+    </footer>
   </div>
+  <script src="utils/constants.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

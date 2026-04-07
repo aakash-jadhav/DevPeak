@@ -13,6 +13,10 @@
   --scrollbar-track: #2d2d2d;
   --scrollbar-thumb: #5a5a5a;
   --scrollbar-thumb-hover: #6e6e6e;
+  --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 0.18s;
+  --duration-panel: 0.38s;
 }
 
 * {
@@ -30,18 +34,124 @@ body {
   font-size: 12px;
   background: var(--bg);
   color: var(--text);
-  width: 420px;
-  height: 100%;
-  min-height: 360px;
-  max-height: 560px;
+  width: 520px;
+  /* Extension popups size to content; explicit height lets the list fill space above the footer */
+  height: min(88vh, 680px);
+  min-height: 500px;
+  max-height: min(92vh, 720px);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .app {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
   min-height: 0;
+}
+
+.tab-warning {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 11px;
+  color: var(--warn);
+  background: rgba(220, 220, 170, 0.12);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.panel-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.toolbar-input {
+  flex: 1;
+  min-width: 100px;
+  padding: 5px 8px;
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.toolbar-input:focus {
+  outline: none;
+  border-color: var(--info);
+  box-shadow: 0 0 0 1px rgba(86, 156, 214, 0.35);
+}
+
+.toolbar-input::placeholder {
+  color: var(--text-dim);
+}
+
+.toolbar-select {
+  padding: 4px 6px;
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.toolbar-btn {
+  padding: 5px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 4px;
+  flex-shrink: 0;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    filter var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.toolbar-btn:hover {
+  background: var(--border);
+}
+
+.toolbar-btn:active {
+  transform: scale(0.98);
+}
+
+.toolbar-btn.primary {
+  background: var(--info);
+  border-color: var(--info);
+  color: #fff;
+}
+
+.toolbar-btn.primary:hover {
+  filter: brightness(1.08);
+}
+
+.toolbar-hint {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-left: auto;
+}
+
+.app-footer {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
 }
 
 .tabs {
@@ -59,6 +169,9 @@ body {
   color: var(--text-dim);
   cursor: pointer;
   font-size: 13px;
+  transition: color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
 }
 
 .tab.active {
@@ -86,34 +199,56 @@ body {
   display: flex;
 }
 
+/* Dark scrollbars (Windows classic arrows need buttons hidden + color-scheme) */
+.list,
+.detail-tab-panel {
+  color-scheme: dark;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
 .list {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 8px;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  scrollbar-width: thin;
+  padding: 6px 8px 8px;
   overscroll-behavior: contain;
 }
 
-.list::-webkit-scrollbar {
+.list::-webkit-scrollbar,
+.detail-tab-panel::-webkit-scrollbar {
   width: 10px;
 }
 
-.list::-webkit-scrollbar-track {
+.list::-webkit-scrollbar-button,
+.detail-tab-panel::-webkit-scrollbar-button {
+  display: none;
+  height: 0;
+  width: 0;
+}
+
+.list::-webkit-scrollbar-track,
+.detail-tab-panel::-webkit-scrollbar-track {
   background: var(--scrollbar-track);
   border-radius: 5px;
 }
 
-.list::-webkit-scrollbar-thumb {
+.list::-webkit-scrollbar-thumb,
+.detail-tab-panel::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
   border-radius: 5px;
   border: 2px solid var(--scrollbar-track);
 }
 
-.list::-webkit-scrollbar-thumb:hover {
+.list::-webkit-scrollbar-thumb:hover,
+.detail-tab-panel::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
+}
+
+.list::-webkit-scrollbar-corner,
+.detail-tab-panel::-webkit-scrollbar-corner {
+  background: var(--scrollbar-track);
 }
 
 .log-row {
@@ -124,6 +259,11 @@ body {
   border-radius: 4px;
   margin-bottom: 2px;
   font-size: 11px;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.log-row:hover {
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .log-row .log-time { color: var(--text-dim); flex-shrink: 0; }
@@ -143,10 +283,30 @@ body {
   border: 1px solid var(--border);
   color: var(--text);
   border-radius: 3px;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
 }
 
 .btn-copy:hover {
   background: var(--border);
+}
+
+.btn-copy:active {
+  transform: scale(0.97);
+}
+
+.btn-copy--success {
+  background: rgba(78, 201, 176, 0.25) !important;
+  border-color: var(--success) !important;
+  color: var(--success) !important;
+}
+
+.btn-copy--error {
+  background: rgba(244, 135, 113, 0.2) !important;
+  border-color: var(--error) !important;
+  color: var(--error) !important;
 }
 
 .btn-copy-inline {
@@ -155,10 +315,16 @@ body {
 }
 
 .request-row {
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  margin-bottom: 6px;
+  border: none;
+  border-radius: 6px;
+  margin-bottom: 4px;
   overflow: hidden;
+  background: var(--surface);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.request-row.request-slow {
+  background: rgba(220, 220, 170, 0.07);
 }
 
 /* Only the header row toggles expand/collapse */
@@ -170,17 +336,31 @@ body {
   gap: 8px;
   flex-wrap: wrap;
   user-select: none;
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .request-header:hover {
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.06);
 }
 
+/* Collapsed: chevron points right (forward). Expanded: rotate 90° → points down */
 .request-header .chevron {
   flex-shrink: 0;
-  width: 1em;
+  width: 12px;
+  height: 12px;
   color: var(--text-dim);
-  transition: transform 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(0deg);
+  transform-origin: 50% 50%;
+  transition: transform var(--duration-panel) var(--ease-out), color var(--duration-fast) var(--ease-standard);
+}
+
+.request-header .chevron-svg {
+  display: block;
+  width: 12px;
+  height: 12px;
 }
 
 .request-row.expanded .request-header .chevron {
@@ -205,7 +385,17 @@ body {
   margin-left: auto;
 }
 
-/* Expanded body: no outer scroll — only tab panels scroll */
+/* Smooth expand/collapse (grid 0fr → 1fr); visibility tied to .expanded on row only */
+.request-details-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--duration-panel) var(--ease-out);
+}
+
+.request-row.expanded .request-details-collapse {
+  grid-template-rows: 1fr;
+}
+
 .request-details {
   display: flex;
   flex-direction: column;
@@ -217,6 +407,10 @@ body {
   user-select: text;
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+.request-details-collapse > .request-details {
+  min-height: 0;
 }
 
 .detail-toolbar {
@@ -246,6 +440,9 @@ body {
   background: var(--bg);
   color: var(--text-dim);
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
 }
 
 .detail-tab:hover {
@@ -259,44 +456,33 @@ body {
   color: #fff;
 }
 
+/* Inner scroll region — slightly taller now that the popup uses full column height */
 .detail-panels {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
   position: relative;
+  flex-shrink: 0;
+  height: clamp(180px, 30vh, 260px);
+  min-height: 180px;
+  max-height: 260px;
 }
 
-/* Single scroll area per tab — avoids nested scroll jump + matches outer scrollbar */
+/* Stacked panels share a fixed tall scroll region so scrollbar stays usable */
 .detail-tab-panel {
-  flex: 1;
-  min-height: 0;
-  max-height: 220px;
-  overflow-y: auto;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  overflow-y: scroll;
   overflow-x: hidden;
   padding: 10px;
   overscroll-behavior: contain;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  scrollbar-width: thin;
+  scrollbar-gutter: stable;
 }
 
-.detail-tab-panel::-webkit-scrollbar {
-  width: 10px;
-}
-
-.detail-tab-panel::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
-  border-radius: 5px;
-}
-
-.detail-tab-panel::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: 5px;
-  border: 2px solid var(--scrollbar-track);
-}
-
-.detail-tab-panel::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover);
+.detail-tab-panel[hidden] {
+  display: none !important;
+  pointer-events: none;
 }
 
 .detail-pre {
