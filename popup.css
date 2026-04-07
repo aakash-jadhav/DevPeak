@@ -406,7 +406,7 @@ body {
   cursor: default;
   user-select: text;
   overflow: hidden;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: auto;
 }
 
 .request-details-collapse > .request-details {
@@ -476,7 +476,9 @@ body {
   overflow-y: scroll;
   overflow-x: hidden;
   padding: 10px;
-  overscroll-behavior: contain;
+  /* auto: when at scroll end, wheel can chain to #network-list (JS reinforces below) */
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
   scrollbar-gutter: stable;
 }
 

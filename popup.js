@@ -53,6 +53,7 @@
         setupTabs();
         setupConsoleCopyDelegation();
         setupNetworkDelegation();
+        setupNetworkScrollChaining();
         setupToolbar();
         setupLiveUpdates();
         loadData();
@@ -187,6 +188,57 @@
         copyToClipboard(el ? el.textContent : '', btn);
       },
       false
+    );
+  }
+
+  function normalizeWheelDeltaY(e, lineHeight) {
+    var y = e.deltaY;
+    if (e.deltaMode === 1) {
+      y *= lineHeight != null ? lineHeight : 16;
+    } else if (e.deltaMode === 2) {
+      y *= lineHeight != null ? lineHeight : 100;
+    }
+    return y;
+  }
+
+  /**
+   * When a network detail tab panel hits top/bottom, forward wheel delta to #network-list.
+   */
+  function setupNetworkScrollChaining() {
+    var netList = document.getElementById('network-list');
+    if (!netList) return;
+    netList.addEventListener(
+      'wheel',
+      function (e) {
+        var panel = e.target.closest('.detail-tab-panel');
+        if (!panel || !netList.contains(panel) || panel.hidden) return;
+
+        var el = panel;
+        var st = el.scrollTop;
+        var ch = el.clientHeight;
+        var sh = el.scrollHeight;
+        var dy = normalizeWheelDeltaY(e, el.clientHeight);
+        if (dy === 0) return;
+
+        var eps = 2;
+        var cannotScrollInner = sh <= ch + eps;
+        var atTop = st <= eps;
+        var atBottom = st + ch >= sh - eps;
+
+        if (cannotScrollInner) {
+          e.preventDefault();
+          netList.scrollTop += dy;
+          return;
+        }
+        if (dy > 0 && atBottom) {
+          e.preventDefault();
+          netList.scrollTop += dy;
+        } else if (dy < 0 && atTop) {
+          e.preventDefault();
+          netList.scrollTop += dy;
+        }
+      },
+      { passive: false, capture: true }
     );
   }
 
