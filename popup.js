@@ -40,38 +40,104 @@
   function setupNetworkDelegation() {
     const netList = document.getElementById('network-list');
 
-    netList.addEventListener('click', (e) => {
-      const header = e.target.closest('.request-header');
-      if (header && netList.contains(header)) {
-        e.preventDefault();
-        const row = header.closest('.request-row');
-        if (!row) return;
-        const details = row.querySelector('.request-details');
-        if (!details) return;
-        const wasHidden = details.hidden;
-        details.hidden = !wasHidden;
-        row.classList.toggle('expanded', !wasHidden);
-        header.setAttribute('aria-expanded', String(!wasHidden));
-        return;
-      }
-
-      const btn = e.target.closest('.btn-copy');
-      if (btn && netList.contains(btn)) {
+    netList.addEventListener(
+      'click',
+      (e) => {
+        const btn = e.target.closest('.btn-copy');
+        if (!btn || !netList.contains(btn)) return;
         e.preventDefault();
         e.stopPropagation();
         const id = btn.getAttribute('data-copy-target');
         const el = id ? document.getElementById(id) : null;
         const text = el ? el.textContent : '';
         copyToClipboard(text);
-      }
+      },
+      false
+    );
+
+    netList.addEventListener(
+      'click',
+      (e) => {
+        if (e.target.closest('.request-details')) {
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+
+    netList.addEventListener(
+      'mousedown',
+      (e) => {
+        if (e.target.closest('.request-details')) {
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+  }
+
+  function bindRequestRowInteractions(row) {
+    const header = row.querySelector('.request-header');
+    const details = row.querySelector('.request-details');
+    if (!header || !details) return;
+
+    const scrollKey = '_detailTabScroll';
+    if (!row[scrollKey]) row[scrollKey] = {};
+
+    function toggleExpand() {
+      const wasHidden = details.hidden;
+      details.hidden = !wasHidden;
+      row.classList.toggle('expanded', !wasHidden);
+      header.setAttribute('aria-expanded', String(!wasHidden));
+    }
+
+    header.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleExpand();
     });
 
-    netList.addEventListener('keydown', (e) => {
-      const header = e.target.closest('.request-header');
-      if (!header || !netList.contains(header)) return;
+    header.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
-      header.click();
+      e.stopPropagation();
+      toggleExpand();
+    });
+
+    details.addEventListener('click', (e) => e.stopPropagation());
+    details.addEventListener('mousedown', (e) => e.stopPropagation());
+
+    const tabButtons = row.querySelectorAll('.detail-tab');
+    const panels = row.querySelectorAll('.detail-tab-panel');
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const name = btn.getAttribute('data-detail-tab');
+        if (!name) return;
+
+        panels.forEach((p) => {
+          if (!p.hidden) {
+            const key = p.getAttribute('data-detail-tab');
+            if (key) row[scrollKey][key] = p.scrollTop;
+          }
+        });
+
+        panels.forEach((p) => {
+          const tabName = p.getAttribute('data-detail-tab');
+          const show = tabName === name;
+          p.hidden = !show;
+          if (show) {
+            const saved = row[scrollKey][name];
+            p.scrollTop = typeof saved === 'number' ? saved : 0;
+          }
+        });
+
+        tabButtons.forEach((b) =>
+          b.classList.toggle('active', b.getAttribute('data-detail-tab') === name)
+        );
+      });
     });
   }
 
@@ -115,6 +181,13 @@
     });
   }
 
+  function extractToken(headers) {
+    if (!headers || typeof headers !== 'object') return '(none)';
+    const auth = headers.Authorization || headers.authorization;
+    if (typeof auth === 'string' && auth.length > 0) return auth.length > 200 ? auth.slice(0, 200) + '…' : auth;
+    return '(none)';
+  }
+
   function renderNetworkRequests(requests) {
     const list = document.getElementById('network-list');
     list.innerHTML = '';
@@ -128,36 +201,75 @@
       const pId = idBase + '-p';
       const rId = idBase + '-r';
       const rhId = idBase + '-rh';
+      const uId = idBase + '-u';
+      const tId = idBase + '-t';
 
       const headersStr = formatHeaders(req.headers);
       const payloadStr = formatBody(req.payload);
       const responseStr = formatBody(req.response);
       const respHeadersStr = formatHeaders(req.responseHeaders);
+      const urlFull = req.url != null ? String(req.url) : '';
+      const tokenStr = extractToken(req.headers);
+      const statusLabel = req.status != null ? String(req.status) + ' OK' : '-';
 
       row.innerHTML =
         '<div class="request-header" role="button" tabindex="0" aria-expanded="false">' +
         '<span class="chevron" aria-hidden="true">▶</span>' +
-        '<span class="req-method">' + escapeHtml(req.method || 'GET') + '</span> ' +
-        '<span class="req-url">' + escapeHtml(req.url || '') + '</span> ' +
         '<span class="req-status">' + escapeHtml(String(req.status != null ? req.status : '-')) + '</span> ' +
+        '<span class="req-method">' + escapeHtml(req.method || 'GET') + '</span> ' +
+        '<span class="req-url">' + escapeHtml(shortUrl(urlFull)) + '</span> ' +
         '<span class="req-time">' + escapeHtml(String(req.time || '-')) + '</span>' +
         '<span class="req-type">' + escapeHtml(req.requestType || '') + '</span>' +
         '</div>' +
         '<div class="request-details" hidden>' +
-        '<div class="detail-section"><h4>Request headers</h4><pre class="detail-pre" id="' + hId + '">' +
-        escapeHtml(headersStr) + '</pre></div>' +
-        '<div class="detail-section"><h4>Payload</h4><pre class="detail-pre" id="' + pId + '">' +
-        escapeHtml(payloadStr) + '</pre>' +
-        '<div class="detail-actions"><button type="button" class="btn-copy" data-copy-target="' + pId + '">Copy Request Payload</button></div></div>' +
-        '<div class="detail-section"><h4>Response</h4><pre class="detail-pre" id="' + rId + '">' +
-        escapeHtml(responseStr) + '</pre>' +
-        '<div class="detail-actions"><button type="button" class="btn-copy" data-copy-target="' + rId + '">Copy Response</button></div></div>' +
-        '<div class="detail-section"><h4>Response headers</h4><pre class="detail-pre" id="' + rhId + '">' +
-        escapeHtml(respHeadersStr) + '</pre></div>' +
+        '<div class="detail-toolbar">' +
+        '<div class="detail-tabs" role="tablist">' +
+        '<button type="button" class="detail-tab active" data-detail-tab="payload" role="tab">Payload</button>' +
+        '<button type="button" class="detail-tab" data-detail-tab="response" role="tab">Response</button>' +
+        '<button type="button" class="detail-tab" data-detail-tab="token" role="tab">Token</button>' +
+        '<button type="button" class="detail-tab" data-detail-tab="headers" role="tab">Headers</button>' +
+        '<button type="button" class="detail-tab" data-detail-tab="url" role="tab">URL</button>' +
+        '</div>' +
+        '<button type="button" class="btn-copy btn-copy-inline" data-copy-target="' + uId + '">Copy URL</button>' +
+        '</div>' +
+        '<div class="detail-panels">' +
+        '<div class="detail-tab-panel" data-detail-tab="payload" role="tabpanel">' +
+        '<pre class="detail-pre" id="' + pId + '">' + escapeHtml(payloadStr) + '</pre>' +
+        '</div>' +
+        '<div class="detail-tab-panel" data-detail-tab="response" hidden role="tabpanel">' +
+        '<pre class="detail-pre" id="' + rId + '">' + escapeHtml(responseStr) + '</pre>' +
+        '</div>' +
+        '<div class="detail-tab-panel" data-detail-tab="token" hidden role="tabpanel">' +
+        '<pre class="detail-pre" id="' + tId + '">' + escapeHtml(tokenStr) + '</pre>' +
+        '</div>' +
+        '<div class="detail-tab-panel" data-detail-tab="headers" hidden role="tabpanel">' +
+        '<pre class="detail-pre" id="' + hId + '">' + escapeHtml(headersStr) + '</pre>' +
+        '<pre class="detail-pre detail-pre-sub" id="' + rhId + '">' + escapeHtml(respHeadersStr) + '</pre>' +
+        '</div>' +
+        '<div class="detail-tab-panel" data-detail-tab="url" hidden role="tabpanel">' +
+        '<pre class="detail-pre" id="' + uId + '">' + escapeHtml(urlFull) + '</pre>' +
+        '</div>' +
+        '</div>' +
+        '<div class="detail-footer">' +
+        '<button type="button" class="btn-copy" data-copy-target="' + pId + '">Copy payload</button>' +
+        '<span class="detail-status">' + escapeHtml(statusLabel) + '</span>' +
+        '<button type="button" class="btn-copy" data-copy-target="' + rId + '">Copy response</button>' +
+        '</div>' +
         '</div>';
 
       list.appendChild(row);
+      bindRequestRowInteractions(row);
     });
+  }
+
+  function shortUrl(url) {
+    if (!url) return '';
+    try {
+      const u = new URL(url);
+      return u.pathname + u.search || url;
+    } catch (e) {
+      return url.length > 48 ? url.slice(0, 45) + '…' : url;
+    }
   }
 
   function formatHeaders(h) {
